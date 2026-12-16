@@ -1,0 +1,37 @@
+# Keeps the free Supabase project (name + PIN sign-in) from being paused
+# for inactivity. Every 3 days it asks the database to look up a player name
+# that does not exist. This is a read-only lookup: nothing is written.
+# Uses only the public publishable key that the app itself already ships.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: "17 6 */3 * *"   # 06:17 UTC on every 3rd day of the month
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_URL: https://vjhwzrvxgxyvpxwlzisg.supabase.co
+      SUPABASE_KEY: sb_publishable_Hq51qAMcyuaDc-YzHjp3sg_2G39G7I9
+    steps:
+      - name: Read-only database lookup
+        run: |
+          for i in 1 2 3; do
+            body=$(curl -sS --max-time 30 -w '\n%{http_code}' \
+              -X POST "$SUPABASE_URL/rest/v1/rpc/dc_login" \
+              -H "apikey: $SUPABASE_KEY" \
+              -H "Content-Type: application/json" \
+              -d '{"p_name":"zz keepalive ping 7q","p_pin":"0000"}') || true
+            code=$(echo "$body" | tail -n1)
+            echo "Attempt $i: HTTP $code - $(echo "$body" | head -n1)"
+            if [ "$code" = "200" ]; then exit 0; fi
+            sleep 20
+          done
+          echo "Supabase did not answer with 200 (it may already be paused: unpause it in the Supabase dashboard)."
+          exit 1
