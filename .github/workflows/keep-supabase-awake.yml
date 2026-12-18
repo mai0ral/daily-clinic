@@ -1,12 +1,12 @@
 # Keeps the free Supabase project (name + PIN sign-in) from being paused
-# for inactivity. Every 3 days it asks the database to look up a player name
+# for inactivity. Four times a day it asks the database to look up a player name
 # that does not exist. This is a read-only lookup: nothing is written.
 # Uses only the public publishable key that the app itself already ships.
 name: Keep Supabase awake
 
 on:
   schedule:
-    - cron: "17 6 */3 * *"   # 06:17 UTC on every 3rd day of the month
+    - cron: "17 */6 * * *"   # every 6 hours (Supabase wants a few database requests each day)
   workflow_dispatch: {}
 
 permissions:
